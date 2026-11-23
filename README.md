@@ -1,113 +1,216 @@
-🚀 *RAG Chatbot with Self-Correcting Evaluation Pipeline*
+🚀 RAG Chatbot with Self-Correcting Evaluation Pipeline
 
-A document question-answering system built with *LangGraph* that doesn't just retrieve and generate — it evaluates its own answers for faithfulness, automatically retries when confidence is low, and ships with a full RAGAS-based evaluation harness to quantify how well it actually performs.
+A document question-answering system built with LangGraph that doesn't just retrieve and generate — it evaluates its own answers for faithfulness, automatically retries when faithfulness is low, and includes a RAGAS-based evaluation pipeline to measure answer quality.
 
-Built as a portfolio project for AI/GenAI Engineer roles, with a focus on the parts most RAG demos skip: automated evaluation, self-correction, and honest reporting of results.
+Built as a portfolio project for AI/GenAI Engineer roles, focusing on automated evaluation, self-correction, and measurable RAG performance.
 
-────────────────────────────
+---
 
-💡 *WHY THIS PROJECT IS DIFFERENT*
+💡 WHY THIS PROJECT IS DIFFERENT
 
-Most "RAG chatbot" portfolio projects stop at retrieval + generation. This one adds the layer that answers the question every RAG interview eventually asks — *"how do you know it's not hallucinating?"*
+Most RAG chatbot projects stop at retrieval and generation. This project goes further by addressing an important question:
 
-🔹 *Self-correcting retrieval loop* — Every answer is scored for faithfulness against its retrieved context before being finalized. If the score falls below threshold, the system rewrites the query and retries (capped at 2 attempts) instead of silently returning a weak answer.
-🔹 *Formal evaluation harness* — A 15-question golden dataset scored on faithfulness, answer relevancy, and context precision using RAGAS, with real, reproducible numbers.
-🔹 *Production-shaped chatbot UI* — Multi-session chat with persistent history, per-session document upload, and RAG-only chat gating (no answers without grounding context).
+"How do you know your RAG system is generating trustworthy answers?"
 
-────────────────────────────
+🔹 Self-correcting retrieval loop — Every generated answer is evaluated for faithfulness against its retrieved context. If the score falls below a configured threshold, the system rewrites the query and retries, with a maximum of 2 retries.
 
-📊 *EVALUATION RESULTS*
+🔹 Formal evaluation pipeline — A 100-question golden dataset evaluated using RAGAS across Faithfulness, Answer Relevancy, and Context Precision.
 
-Run against a 15-question golden dataset (fictional 10-K style document, `dataset.txt`), scored with RAGAS using an LLM-as-judge:
+🔹 Checkpoint-based evaluation — Generated answers and evaluation scores are saved incrementally, allowing interrupted evaluation runs to resume without repeating completed work.
 
-• *Faithfulness:* 1.000
-• *Answer Relevancy:* 0.826
-• *Context Precision:* 0.867
-• *Queries triggering retry:* 0 / 15
-• *Total wall-clock time:* ~17.4 minutes
+🔹 Multi-provider LLM support — Uses LiteLLM Router to configure LLM providers and fallback models.
 
-📌 *The self-correction retry loop is a core part of the pipeline's design* — every answer is gated on a faithfulness check before being finalized. In this run, all 15 golden-dataset queries passed the gate on the first attempt, so no retries were needed. The retry mechanism was separately validated with out-of-distribution queries (e.g., asking about information not present in the source document), where it correctly triggers a query rewrite and, on the second attempt, produces a grounded refusal instead of a hallucinated answer.
+🔹 Local embeddings — Uses a Hugging Face sentence-transformer embedding model for document embeddings.
 
-Full per-query results and the evaluation script are in `run.py` and `golden_dataset.py`.
+---
 
-────────────────────────────
+📊 EVALUATION RESULTS
 
-⚙️ *ARCHITECTURE*
+The following results were obtained from the 100-question golden evaluation dataset, before applying additional retrieval or prompt optimization techniques.
 
-query ──► [ retrieve ] (FAISS similarity search)
-                 │
-                 ▼
-          [ generate ] (LLM answers from retrieved context)
-                 │
-                 ▼
-          [ evaluate ] (RAGAS faithfulness gate-check)
-                 │
-        Score < threshold?
-          ├── YES ──► [ rewrite_query ] ──► (back to retrieve, max 2 retries)
-          └── NO  ──► Done
+Baseline RAGAS Scores
 
-Built as a `LangGraph` `StateGraph` with a conditional edge controlling the retry loop. State (query, retrieved docs, answer, eval scores, retry count, per-node latency) is threaded through every node as a typed dict.
+Metric| Score| Valid Scores
+Faithfulness| 0.782| 84/100
+Answer Relevancy| 0.522| 100/100
+Context Precision| 0.779| 80/80
 
-🛠️ *Two-Tier Evaluation Design:*
-• *In-graph gate-check (`evaluate_node`):* Scores faithfulness only on every attempt to keep the retry loop fast.
-• *Full batched report (`run.py`):* Computes faithfulness + answer relevancy + context precision across the entire golden dataset. Splitting these was a deliberate latency optimization.
+Additional Evaluation Statistics
 
-────────────────────────────
+Measurement| Result
+Questions generated| 100/100
+Average generation retries| 0.29
+Generated but not fully evaluated| 16
 
-💻 *TECH STACK*
+Understanding the Results
 
-• *Orchestration:* LangGraph (`StateGraph`, conditional edges)
-• *LLM (Gen + Judge):* Groq (`openai/gpt-oss-20b`)
-• *Embeddings:* Google Generative AI (`gemini-embedding-001`)
-• *Vector Store:* FAISS
-• *Evaluation:* RAGAS (faithfulness, answer relevancy, context precision)
-• *UI:* Streamlit
-• *Document Parsing:* PyPDFLoader / TextLoader (PDF, TXT, MD)
+- Faithfulness (0.782): Measures whether generated answers are supported by the retrieved context.
+- Answer Relevancy (0.522): Measures how relevant generated answers are to the original questions.
+- Context Precision (0.779): Measures whether relevant information is prioritized in the retrieved context.
 
-📌 *Why Groq for both generation and judging:* Gemini was tried first as the RAGAS judge model, but its structured-output formatting for RAGAS internal prompts didn't reliably match parser expectations (`RagasOutputParserException`). Groq's OpenAI-compatible output resolved this consistently. Google is still used for embeddings.
+The valid-score counts show that not every generated question received a valid score for every metric. In particular, 84 faithfulness scores and 80 context precision scores were valid.
 
-────────────────────────────
+These results represent the current baseline performance of the RAG pipeline.
 
-✨ *FEATURES*
+---
 
-• *Multi-session chat:* Create new chats, switch between past sessions, delete old ones. History persists to disk (JSON).
-• *Per-session RAG:* Upload PDF/TXT to ground answers; session documents and vector indexes are completely isolated.
-• *RAG-only gating:* Refuses ungrounded questions until a document is attached.
-• *Transparent scoring:* Every chat response shows its faithfulness score and retry count inline.
+⚙️ ARCHITECTURE
 
-────────────────────────────
+             User Query
+                  |
+                  ▼
+          [ FAISS Retrieve ]
+                  |
+                  ▼
+          [ Generate Answer ]
+                  |
+                  ▼
+          [ Faithfulness Check ]
+                  |
+          Score < Threshold?
+             /          \
+           YES           NO
+            |             |
+            ▼             ▼
+     [ Rewrite Query ]   Done
+            |
+            ▼
+       Back to Retrieve
+       (Maximum 2 retries)
 
-📁 *PROJECT STRUCTURE*
+Built using LangGraph's "StateGraph" with conditional edges controlling the retry loop.
+
+The graph state carries the query, retrieved documents, generated answer, evaluation scores, retry count, and latency information through the pipeline.
+
+Two-Tier Evaluation Design
+
+1. In-graph evaluation ("evaluate_node")
+
+- Evaluates faithfulness after answer generation.
+- Checks whether the answer is supported by the retrieved context.
+- Triggers query rewriting and another retrieval attempt when the score falls below the configured threshold.
+- Limits retries to avoid endless generation loops.
+
+2. Full evaluation ("run.py")
+
+- Evaluates Faithfulness.
+- Evaluates Answer Relevancy.
+- Evaluates Context Precision.
+- Uses incremental checkpointing to save results and resume incomplete evaluations.
+
+Separating the faithfulness gate from the full evaluation avoids calculating all three metrics during every generation attempt.
+
+---
+
+🛠️ TECH STACK
+
+Component| Technology
+Orchestration| LangGraph ("StateGraph")
+LLM integration| LiteLLM Router
+LLM providers| Groq, OpenRouter, DeepInfra
+Embeddings| Hugging Face "sentence-transformers/all-MiniLM-L6-v2"
+Vector Store| FAISS
+Evaluation| RAGAS
+Dataset| SQuAD-based 100-question golden dataset
+UI| Streamlit
+Document Parsing| PyPDFLoader / TextLoader
+Language| Python
+
+---
+
+✨ FEATURES
+
+- Multi-session chat: Create new chats, switch between past sessions, and maintain conversation history.
+- Per-session RAG: Upload PDF/TXT documents to ground answers in document content.
+- RAG-only gating: Prevents ungrounded answers when no document context is available.
+- Self-correction: Rewrites retrieval queries when faithfulness falls below the configured threshold.
+- Transparent scoring: Tracks faithfulness and retry information.
+- Checkpoint-based evaluation: Saves generated answers and evaluation scores incrementally.
+- Evaluation resumption: Skips completed work when restarting an interrupted evaluation.
+- Latency tracking: Measures execution time across pipeline nodes.
+
+---
+
+📁 PROJECT STRUCTURE
 
 code/
-├── app.py              # Streamlit chatbot UI
-├── backend.py          # LangGraph pipeline, RAGAS eval, session management
-├── run.py              # Golden dataset evaluation runner
-├── golden_dataset.py   # 15 Q&A pairs with ground truth, used for eval
-├── dataset.txt         # Source document for the golden dataset
-└── requirements.txt
+│
+├── app.py                  # Streamlit chatbot UI
+├── backend.py              # LangGraph pipeline and session management
+├── run.py                  # Golden dataset evaluation runner
+├── golden_squad_100.json   # 100-question evaluation dataset
+├── corpus.txt              # Source corpus
+├── requirements.txt        # Python dependencies
+├── .env                    # API keys and provider configuration
+│
+├── faiss_index/             # FAISS vector index
+│
+└── results/                 # Evaluation checkpoints and results
+    ├── generation.jsonl
+    └── eval.jsonl
 
-────────────────────────────
+---
 
-🚀 *SETUP & RUN*
+🚀 SETUP & RUN
 
-1️⃣ *Install dependencies:*
-`pip install -r requirements.txt`
+1. Install dependencies
 
-2️⃣ *Create `.env` file:*
-`GROQ_API_KEY=your_key_here`
-`GOOGLE_API_KEY=your_key_here`
+pip install -r requirements.txt
 
-3️⃣ *Run Chatbot:*
-`streamlit run app.py`
+2. Create a ".env" file
 
-4️⃣ *Run Evaluation Suite:*
-`python run.py`
+Add the API keys for the providers configured in your LiteLLM Router:
 
-────────────────────────────
+GROQ_API_KEY=your_groq_key
+OPENROUTER_API_KEY=your_openrouter_key
+DEEPINFRA_API_KEY=your_deepinfra_key
 
-⚠️ *KNOWN LIMITATIONS*
+Keep your API keys private. Never upload your ".env" file to GitHub.
 
-• *Vectorstore concurrency:* Swaps a module-level `_vectorstore` reference per session call. Fine for single-user; needs refactoring to per-request state for multi-user access.
-• *Session storage:* Uses flat JSON files and local FAISS folders. Needs Postgres + managed vector DB for production.
-• *Free-tier limits:* Handled Hugging Face credit limits, Gemini 2.5 Flash deprecation, and RAGAS version bugs during build.
+3. Run the chatbot
+
+streamlit run app.py
+
+4. Run the evaluation pipeline
+
+python run.py
+
+The evaluation runner generates answers, calculates RAGAS metrics, and saves results using JSONL checkpoints.
+
+Useful Evaluation Commands
+
+Generate only five new answers:
+
+python run.py --max-new 5 --generate-only
+
+Evaluate pending generated answers without generating new ones:
+
+python run.py --max-new 0
+
+Completed generation and evaluation checkpoints are reused when resuming.
+
+---
+
+⚠️ KNOWN LIMITATIONS
+
+- Vectorstore concurrency: The current implementation uses a module-level vectorstore reference. This is suitable for the current workflow but needs refactoring for concurrent multi-user production workloads.
+- Session storage: Conversation history and indexes are stored locally. A production deployment would benefit from persistent database storage and managed infrastructure.
+- Model provider limits: API quotas and rate limits can affect generation and evaluation.
+- Evaluation variability: LLM-as-judge scores can vary depending on the judge model and evaluation configuration.
+- Incomplete metric coverage: Some generated questions did not receive valid scores for all evaluation metrics in the reported run.
+
+---
+
+🎯 PROJECT GOAL
+
+The goal is not just to build another RAG chatbot, but to develop an evaluation-driven RAG system where answer quality can be measured rather than assumed.
+
+The project focuses on:
+
+- Reducing unsupported answers.
+- Improving retrieval relevance.
+- Measuring answer quality with RAGAS.
+- Implementing automatic query rewriting and retry logic.
+- Using checkpoint-based evaluation for reproducibility.
+
+A RAG system should not only generate answers — it should provide a measurable way to evaluate whether those answers are trustworthy.
