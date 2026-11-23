@@ -1,0 +1,702 @@
+[
+  {
+    "id": "5a14c7bda54d420018529346",
+    "title": "Great_power",
+    "question": "What country has been involved in major confrontations among powers?",
+    "answerable": false,
+    "ground_truth": "The document does not contain information to answer this question."
+  },
+  {
+    "id": "573106b7497a881900248b0a",
+    "title": "Great_power",
+    "question": "Balance of power of great powers was a major influence on what continents politics?",
+    "answerable": true,
+    "ground_truth": "European"
+  },
+  {
+    "id": "5a14a60da54d4200185292ee",
+    "title": "Great_power",
+    "question": "During the Great War which four countries had more power and influence?",
+    "answerable": false,
+    "ground_truth": "The document does not contain information to answer this question."
+  },
+  {
+    "id": "5a14cbaba54d42001852934e",
+    "title": "Great_power",
+    "question": "During what event did great powers use military force?",
+    "answerable": false,
+    "ground_truth": "The document does not contain information to answer this question."
+  },
+  {
+    "id": "5735b876dc94161900571f4c",
+    "title": "Kathmandu",
+    "question": "How dense was the population of Kathmandu in 1991?",
+    "answerable": true,
+    "ground_truth": "85"
+  },
+  {
+    "id": "57266e1e708984140094c5b9",
+    "title": "Madonna_(entertainer)",
+    "question": "Which number did Madonna's album peaked at the Billboard 800 six months later?",
+    "answerable": true,
+    "ground_truth": "eight"
+  },
+  {
+    "id": "57069fac75f01819005e7c62",
+    "title": "New_Delhi",
+    "question": "Many of the architectural elements of New Delhi borrow from what sources?",
+    "answerable": true,
+    "ground_truth": "indigenous"
+  },
+  {
+    "id": "5735bf26e853931400426b29",
+    "title": "Kathmandu",
+    "question": "What is the most typical type of art in the Kathmandu valley?",
+    "answerable": true,
+    "ground_truth": "icons"
+  },
+  {
+    "id": "5a68ee988476ee001a58a8b4",
+    "title": "Sichuan",
+    "question": "Why did the population of Yellow Tiger fall?",
+    "answerable": false,
+    "ground_truth": "The document does not contain information to answer this question."
+  },
+  {
+    "id": "56f986ed9b226e1400dd1511",
+    "title": "Brain",
+    "question": "In vertebrates, the most important part of the brain is what?",
+    "answerable": true,
+    "ground_truth": "the hypothalamus,"
+  },
+  {
+    "id": "5735c7d26c16ec1900b927b3",
+    "title": "Kathmandu",
+    "question": "What goes through a fermentation process to create tongba?",
+    "answerable": true,
+    "ground_truth": "millet or barley"
+  },
+  {
+    "id": "57063fcb52bb8914006899b2",
+    "title": "MP3",
+    "question": "What is the name of the sampling theorem?",
+    "answerable": true,
+    "ground_truth": "Nyquist–Shannon"
+  },
+  {
+    "id": "56f8c1999e9bad19000a0431",
+    "title": "Brain",
+    "question": "A nerve cord with an enlargement is called what?",
+    "answerable": true,
+    "ground_truth": "a ganglion"
+  },
+  {
+    "id": "5735c8876c16ec1900b927c1",
+    "title": "Kathmandu",
+    "question": "What does Ghode mean?",
+    "answerable": true,
+    "ground_truth": "horse"
+  },
+  {
+    "id": "5728c4de4b864d1900164da6",
+    "title": "History_of_India",
+    "question": "From what did the Renaissance Movement mark the change?",
+    "answerable": true,
+    "ground_truth": "medieval' to the 'modern"
+  },
+  {
+    "id": "5a68e15a8476ee001a58a827",
+    "title": "Sichuan",
+    "question": "Where was the Yangtze dynasty based?",
+    "answerable": false,
+    "ground_truth": "The document does not contain information to answer this question."
+  },
+  {
+    "id": "5727bd992ca10214002d9528",
+    "title": "Sichuan",
+    "question": "What language do the Yi people speak?",
+    "answerable": true,
+    "ground_truth": "Nuosu"
+  },
+  {
+    "id": "5731173ce6313a140071cc2c",
+    "title": "Great_power",
+    "question": "Who were the three original superpowers?",
+    "answerable": true,
+    "ground_truth": "British Empire, the United States, and the Soviet Union"
+  },
+  {
+    "id": "5726a9e9708984140094cd44",
+    "title": "Madonna_(entertainer)",
+    "question": "What award did Madonna receive for her role in the film Shanghai Surprise?",
+    "answerable": true,
+    "ground_truth": "Golden Raspberry Award"
+  },
+  {
+    "id": "5727b298ff5b5019007d92cb",
+    "title": "Sichuan",
+    "question": "Who led the defense of Chongqing in November 1949?",
+    "answerable": true,
+    "ground_truth": "Chiang Kai-Shek"
+  },
+  {
+    "id": "56f98b409e9bad19000a0a8c",
+    "title": "Brain",
+    "question": "The brain is separated from the bloodstream by what feature?",
+    "answerable": true,
+    "ground_truth": "the blood–brain barrier"
+  },
+  {
+    "id": "5705e5c275f01819005e7718",
+    "title": "New_Delhi",
+    "question": "Raisina Hill lay directly opposite what religious site?",
+    "answerable": true,
+    "ground_truth": "Dinapanah citadel"
+  },
+  {
+    "id": "5728bfa72ca10214002da6e2",
+    "title": "History_of_India",
+    "question": "What did the Colonial government expand by legal means?",
+    "answerable": true,
+    "ground_truth": "infrastructure"
+  },
+  {
+    "id": "5a6909a08476ee001a58aa08",
+    "title": "Sichuan",
+    "question": "How many zones accounted for more than 90% of total industrial output?",
+    "answerable": false,
+    "ground_truth": "The document does not contain information to answer this question."
+  },
+  {
+    "id": "5a68dd728476ee001a58a7fc",
+    "title": "Sichuan",
+    "question": "What was the Zhou dynasty referred to as by Chinese sources?",
+    "answerable": false,
+    "ground_truth": "The document does not contain information to answer this question."
+  },
+  {
+    "id": "572871a03acd2414000df9f9",
+    "title": "History_of_India",
+    "question": "What did the Guptas promote in their reigns?",
+    "answerable": true,
+    "ground_truth": "Indian culture"
+  },
+  {
+    "id": "572883f82ca10214002da438",
+    "title": "History_of_India",
+    "question": "What ruler founded the Pala dynasty?",
+    "answerable": true,
+    "ground_truth": "Gopala I"
+  },
+  {
+    "id": "57286a254b864d19001649bc",
+    "title": "History_of_India",
+    "question": "What had the Kushans conquered much of by the time of Kanishka",
+    "answerable": true,
+    "ground_truth": "northern India"
+  },
+  {
+    "id": "5728cab72ca10214002da7ee",
+    "title": "History_of_India",
+    "question": "What appointments were  the first step in Indian self-rule?",
+    "answerable": true,
+    "ground_truth": "councillors"
+  },
+  {
+    "id": "5727bce93acd2414000deb0c",
+    "title": "Sichuan",
+    "question": "What was the population of Sichuan in 1832?",
+    "answerable": true,
+    "ground_truth": "21 million"
+  },
+  {
+    "id": "5727b50e2ca10214002d946e",
+    "title": "Sichuan",
+    "question": "What are the 4 main rivers in Sichuan?",
+    "answerable": true,
+    "ground_truth": "Jaling Jiang, Tuo Jiang, Yalong Jiang, and Jinsha Jiang"
+  },
+  {
+    "id": "5735bb89e853931400426af7",
+    "title": "Kathmandu",
+    "question": "When was the Pashupatinath Temple built?",
+    "answerable": true,
+    "ground_truth": "5th century"
+  },
+  {
+    "id": "56f8dc869b226e1400dd1123",
+    "title": "Brain",
+    "question": "What type of signals do neurons transfer from one another?",
+    "answerable": true,
+    "ground_truth": "electrochemical"
+  },
+  {
+    "id": "5726e19ddd62a815002e93b8",
+    "title": "Madonna_(entertainer)",
+    "question": "Why did the Russian Orthodox Church and Federation of Jewish Communities of Russian asked members to boycott the concert?",
+    "answerable": true,
+    "ground_truth": "used religious symbols"
+  },
+  {
+    "id": "572835bb4b864d1900164739",
+    "title": "History_of_India",
+    "question": "What type of history period is often neglected in Indian histories?",
+    "answerable": true,
+    "ground_truth": "social-economic"
+  },
+  {
+    "id": "5726f3825951b619008f8342",
+    "title": "Madonna_(entertainer)",
+    "question": "Madonna brought which type of music to mainstream with Ray of Light?",
+    "answerable": true,
+    "ground_truth": "electronic music"
+  },
+  {
+    "id": "5a514b8cce860b001aa3fcc9",
+    "title": "Sichuan",
+    "question": "What reserves does Sichuan send further west?",
+    "answerable": false,
+    "ground_truth": "The document does not contain information to answer this question."
+  },
+  {
+    "id": "5a14a458a54d4200185292d9",
+    "title": "Great_power",
+    "question": "During the Risorgimento, what had changed since the Congress of Vienna?",
+    "answerable": false,
+    "ground_truth": "The document does not contain information to answer this question."
+  },
+  {
+    "id": "5705e5c275f01819005e7719",
+    "title": "New_Delhi",
+    "question": "The Rajpath was also known by what name?",
+    "answerable": true,
+    "ground_truth": "King's Way"
+  },
+  {
+    "id": "5735c8876c16ec1900b927c0",
+    "title": "Kathmandu",
+    "question": "In what direction out of Kathmandu did the Khas originate from?",
+    "answerable": true,
+    "ground_truth": "west"
+  },
+  {
+    "id": "57266b1f708984140094c54f",
+    "title": "Madonna_(entertainer)",
+    "question": "Where did Madonna take dance classes at in New York City?",
+    "answerable": true,
+    "ground_truth": "Alvin Ailey American Dance Theater"
+  },
+  {
+    "id": "5a6907a88476ee001a58a9ea",
+    "title": "Sichuan",
+    "question": "How many national APEC zones are in China?",
+    "answerable": false,
+    "ground_truth": "The document does not contain information to answer this question."
+  },
+  {
+    "id": "5706a43e75f01819005e7cad",
+    "title": "New_Delhi",
+    "question": "In what area of New Delhi is the Jantar Mantar observatory located?",
+    "answerable": true,
+    "ground_truth": "Connaught Place"
+  },
+  {
+    "id": "5706565675f01819005e7b66",
+    "title": "MP3",
+    "question": "Who administered the longest running MP3 patent in the United States?",
+    "answerable": true,
+    "ground_truth": "Technicolor"
+  },
+  {
+    "id": "5a68ee988476ee001a58a8b0",
+    "title": "Sichuan",
+    "question": "What was the nickname revel leader Daxi Dynasty?",
+    "answerable": false,
+    "ground_truth": "The document does not contain information to answer this question."
+  },
+  {
+    "id": "5726a8eef1498d1400e8e668",
+    "title": "Madonna_(entertainer)",
+    "question": "When was Madonna's first concert tour in North America?",
+    "answerable": true,
+    "ground_truth": "Beginning in April 1985"
+  },
+  {
+    "id": "5727b50e2ca10214002d946c",
+    "title": "Sichuan",
+    "question": "Which river flows through the Sichuan Basin?",
+    "answerable": true,
+    "ground_truth": "Yangtze River"
+  },
+  {
+    "id": "56f98e239b226e1400dd1561",
+    "title": "Brain",
+    "question": "The \"father of medicine\" is a name given to whom in history?",
+    "answerable": true,
+    "ground_truth": "Hippocrates"
+  },
+  {
+    "id": "57284ff92ca10214002da28b",
+    "title": "History_of_India",
+    "question": "What path did Buddha find to soothe the strictness of Sramana religions?",
+    "answerable": true,
+    "ground_truth": "Middle Way"
+  },
+  {
+    "id": "57064fcc75f01819005e7b37",
+    "title": "MP3",
+    "question": "What program can be used to modify files based on ReplayGain measurements?",
+    "answerable": true,
+    "ground_truth": "MP3Gain"
+  },
+  {
+    "id": "5735ba07dc94161900571f54",
+    "title": "Kathmandu",
+    "question": "How many acres are the Kathmandu valley monument zones?",
+    "answerable": true,
+    "ground_truth": "466.9"
+  },
+  {
+    "id": "56f8b80e9e9bad19000a03a1",
+    "title": "Brain",
+    "question": "A few animals without spines that do not have a brain are what?",
+    "answerable": true,
+    "ground_truth": "sponges, jellyfish, adult sea squirts"
+  },
+  {
+    "id": "5a14a458a54d4200185292da",
+    "title": "Great_power",
+    "question": "What were other states doing through the political power process?",
+    "answerable": false,
+    "ground_truth": "The document does not contain information to answer this question."
+  },
+  {
+    "id": "57062e7e52bb89140068993d",
+    "title": "MP3",
+    "question": "How many MP3s were offered for free by the website?",
+    "answerable": true,
+    "ground_truth": "thousands"
+  },
+  {
+    "id": "5706a43e75f01819005e7cac",
+    "title": "New_Delhi",
+    "question": "Who was responsible for constructing the Jantar Mantar?",
+    "answerable": true,
+    "ground_truth": "Maharaja Jai Singh II of Jaipur"
+  },
+  {
+    "id": "5a14c4dca54d420018529339",
+    "title": "Great_power",
+    "question": "What powers rebuilt their economies during 1949?",
+    "answerable": false,
+    "ground_truth": "The document does not contain information to answer this question."
+  },
+  {
+    "id": "5706983475f01819005e7c24",
+    "title": "New_Delhi",
+    "question": "What language is used for formal purposes by business and government institutes of New Delhi?",
+    "answerable": true,
+    "ground_truth": "English"
+  },
+  {
+    "id": "5728479e2ca10214002da235",
+    "title": "History_of_India",
+    "question": "Which Vedic text is the longest single poem on Earth?",
+    "answerable": true,
+    "ground_truth": "Mahabharata"
+  },
+  {
+    "id": "5735cc33012e2f140011a06c",
+    "title": "Kathmandu",
+    "question": "About how many Christian houses of worship exist in Kathmandu?",
+    "answerable": true,
+    "ground_truth": "170"
+  },
+  {
+    "id": "5a14c7bda54d420018529345",
+    "title": "Great_power",
+    "question": "Since the 1960's what power was briefly equal in parity with the US?",
+    "answerable": false,
+    "ground_truth": "The document does not contain information to answer this question."
+  },
+  {
+    "id": "5726fbec708984140094d7ab",
+    "title": "Madonna_(entertainer)",
+    "question": "Who noted that Madonna was reversing the gender role?",
+    "answerable": true,
+    "ground_truth": "Academics"
+  },
+  {
+    "id": "570654ef75f01819005e7b58",
+    "title": "MP3",
+    "question": "What became publicly available on 6 December 1991?",
+    "answerable": true,
+    "ground_truth": "MPEG-1 standard"
+  },
+  {
+    "id": "5735b2a8dc94161900571f3a",
+    "title": "Kathmandu",
+    "question": "What is the mission of FAN?",
+    "answerable": true,
+    "ground_truth": "raising public awareness about fire and improving safety"
+  },
+  {
+    "id": "5a51224bce860b001aa3fbc0",
+    "title": "Sichuan",
+    "question": "What was preserved during the Qin conquest?",
+    "answerable": false,
+    "ground_truth": "The document does not contain information to answer this question."
+  },
+  {
+    "id": "56f8b80e9e9bad19000a039e",
+    "title": "Brain",
+    "question": "What is the most complex organ in an animal's body?",
+    "answerable": true,
+    "ground_truth": "The brain"
+  },
+  {
+    "id": "56f974f69e9bad19000a0941",
+    "title": "Brain",
+    "question": "Where does the brain usually get most of its energy from inside the body?",
+    "answerable": true,
+    "ground_truth": "glucose (i.e., blood sugar"
+  },
+  {
+    "id": "57359f64e853931400426a7b",
+    "title": "Kathmandu",
+    "question": "Along with Khas, who attacked Nepal in the early Malla period?",
+    "answerable": true,
+    "ground_truth": "Turk Muslims"
+  },
+  {
+    "id": "5726dfaedd62a815002e9382",
+    "title": "Madonna_(entertainer)",
+    "question": "What was Madonna's documentary called?",
+    "answerable": true,
+    "ground_truth": "I'm Going to Tell You a Secret"
+  },
+  {
+    "id": "5706233475f01819005e79e0",
+    "title": "MP3",
+    "question": "Who's responsibility was it to edit the standard for Layer I?",
+    "answerable": true,
+    "ground_truth": "Leon van de Kerkhof"
+  },
+  {
+    "id": "56f8c5a69e9bad19000a047b",
+    "title": "Brain",
+    "question": "During which scientific period did vertebrates appear?",
+    "answerable": true,
+    "ground_truth": "Cambrian period"
+  },
+  {
+    "id": "56f976429b226e1400dd1471",
+    "title": "Brain",
+    "question": "Neuroscience spawned from what field of science in history?",
+    "answerable": true,
+    "ground_truth": "cybernetics"
+  },
+  {
+    "id": "5a68f8138476ee001a58a940",
+    "title": "Sichuan",
+    "question": "What is the range of average temperature in the Garze Basin?",
+    "answerable": false,
+    "ground_truth": "The document does not contain information to answer this question."
+  },
+  {
+    "id": "570698c075f01819005e7c2e",
+    "title": "New_Delhi",
+    "question": "What percentage of New Delhi's population is Muslim?",
+    "answerable": true,
+    "ground_truth": "12.9%"
+  },
+  {
+    "id": "57287bee2ca10214002da3c6",
+    "title": "History_of_India",
+    "question": "How many dynasties fought for control from the 8th to the 10th century?",
+    "answerable": true,
+    "ground_truth": "three"
+  },
+  {
+    "id": "5706202975f01819005e79cd",
+    "title": "MP3",
+    "question": "The song was listened to multiple times to try and refine what?",
+    "answerable": true,
+    "ground_truth": "scheme"
+  },
+  {
+    "id": "57063cb452bb8914006899a0",
+    "title": "MP3",
+    "question": "Who gave students a test to determine their preferences?",
+    "answerable": true,
+    "ground_truth": "Music Professor Jonathan Berger"
+  },
+  {
+    "id": "56f98eb09e9bad19000a0ac2",
+    "title": "Brain",
+    "question": "Penumata psychikon is usually translated as what?",
+    "answerable": true,
+    "ground_truth": "animal spirits"
+  },
+  {
+    "id": "5735c028e853931400426b36",
+    "title": "Kathmandu",
+    "question": "From what time period are the oldest artifacts in Kathmandu museums?",
+    "answerable": true,
+    "ground_truth": "5th century"
+  },
+  {
+    "id": "5a149249a54d420018529252",
+    "title": "Great_power",
+    "question": "What spatial aspects are Canada, France, Germany, Italy, Japan, the United Kingdom and the United States a part of?",
+    "answerable": false,
+    "ground_truth": "The document does not contain information to answer this question."
+  },
+  {
+    "id": "5735c92f012e2f140011a046",
+    "title": "Kathmandu",
+    "question": "What are done with the bodies of Kirants after death?",
+    "answerable": true,
+    "ground_truth": "buried"
+  },
+  {
+    "id": "57287da82ca10214002da3f2",
+    "title": "History_of_India",
+    "question": "When was the second reign of Chalukyans?",
+    "answerable": true,
+    "ground_truth": "970 and 1190"
+  },
+  {
+    "id": "5735c2e7dc94161900571fce",
+    "title": "Kathmandu",
+    "question": "Contemporary Kathmandu art combines traditional influences with what type of art?",
+    "answerable": true,
+    "ground_truth": "modern"
+  },
+  {
+    "id": "5735ad64e853931400426abd",
+    "title": "Kathmandu",
+    "question": "What city was connected to Kathmandu via the Tribhuvan Highway?",
+    "answerable": true,
+    "ground_truth": "Raxaul"
+  },
+  {
+    "id": "5a51481fce860b001aa3fcb0",
+    "title": "Sichuan",
+    "question": "The Yangtze is a trubutary of what river?",
+    "answerable": false,
+    "ground_truth": "The document does not contain information to answer this question."
+  },
+  {
+    "id": "5726dc455951b619008f803e",
+    "title": "Madonna_(entertainer)",
+    "question": "When did Madonna collaborated as guest vocals for Spears single?",
+    "answerable": true,
+    "ground_truth": "October 2003"
+  },
+  {
+    "id": "5730d9efb54a4f140068ccac",
+    "title": "Great_power",
+    "question": "What do great powers usually have?",
+    "answerable": true,
+    "ground_truth": "military and economic strength, as well as diplomatic and soft power influence"
+  },
+  {
+    "id": "5a513519ce860b001aa3fc1f",
+    "title": "Sichuan",
+    "question": "What caused inland provinces to lose Western-style universities?",
+    "answerable": false,
+    "ground_truth": "The document does not contain information to answer this question."
+  },
+  {
+    "id": "5735c1dedc94161900571fbb",
+    "title": "Kathmandu",
+    "question": "In what year was Narayanhity constructed?",
+    "answerable": true,
+    "ground_truth": "1970"
+  },
+  {
+    "id": "57062c2552bb891400689929",
+    "title": "MP3",
+    "question": "What was the name of the first software MP3 encoder?",
+    "answerable": true,
+    "ground_truth": "l3enc"
+  },
+  {
+    "id": "5727b50e2ca10214002d946d",
+    "title": "Sichuan",
+    "question": "Which tributary of the Yangtze flows through central Sichuan?",
+    "answerable": true,
+    "ground_truth": "Min River"
+  },
+  {
+    "id": "5726f4c9dd62a815002e9628",
+    "title": "Madonna_(entertainer)",
+    "question": "Madonna has which vocal range?",
+    "answerable": true,
+    "ground_truth": "mezzo-soprano"
+  },
+  {
+    "id": "5727faef3acd2414000df153",
+    "title": "History_of_India",
+    "question": "What form of metal was developed and  exported from southern India?",
+    "answerable": true,
+    "ground_truth": "Wootz steel"
+  },
+  {
+    "id": "5706254b75f01819005e79ef",
+    "title": "MP3",
+    "question": "What was the official name of the internation standard?",
+    "answerable": true,
+    "ground_truth": "ISO/IEC 11172-3"
+  },
+  {
+    "id": "56f97f299b226e1400dd14c6",
+    "title": "Brain",
+    "question": "Vibration-sensitive neurons are found in what part of the ear?",
+    "answerable": true,
+    "ground_truth": "cochlea"
+  },
+  {
+    "id": "5728ad383acd2414000dfcb3",
+    "title": "History_of_India",
+    "question": "What was the richest of all the dynasties?",
+    "answerable": true,
+    "ground_truth": "The Mughals"
+  },
+  {
+    "id": "5728ba8d4b864d1900164d04",
+    "title": "History_of_India",
+    "question": "After the sale of Kashmir, what did the area become?",
+    "answerable": true,
+    "ground_truth": "princely state"
+  },
+  {
+    "id": "57310e2b05b4da19006bcd33",
+    "title": "Great_power",
+    "question": "Who were  the chief arbiters of the new world order?",
+    "answerable": true,
+    "ground_truth": "United Kingdom, France, Italy, Japan and the United States"
+  },
+  {
+    "id": "5726fa3b5951b619008f83f0",
+    "title": "Madonna_(entertainer)",
+    "question": "Which year did she adopt the name Esther?",
+    "answerable": true,
+    "ground_truth": "2004"
+  },
+  {
+    "id": "5735d07d012e2f140011a08a",
+    "title": "Kathmandu",
+    "question": "In what part of Kathmandu is Dasarath Rangasala Stadium located?",
+    "answerable": true,
+    "ground_truth": "Tripureshwor"
+  },
+  {
+    "id": "5a513846ce860b001aa3fc2f",
+    "title": "Sichuan",
+    "question": "What resumed after the First Sino-Japanese War?",
+    "answerable": false,
+    "ground_truth": "The document does not contain information to answer this question."
+  }
+]

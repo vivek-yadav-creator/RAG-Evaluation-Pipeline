@@ -9,12 +9,15 @@ from pathlib import Path
 from typing import TypedDict,List,Optional
 from dotenv import load_dotenv
 
-from langchain_groq import ChatGroq
-from langchain_google_genai import ChatGoogleGenerativeAI,GoogleGenerativeAIEmbeddings
+from litellm import Router
+from langchain_litellm import ChatLiteLLMRouter
+from langchain_huggingface import HuggingFaceEmbeddings
+from langchain_google_genai import ChatGoogleGenerativeAI
 from langchain_community.vectorstores import FAISS
 from langchain_community.document_loaders import PyPDFLoader, TextLoader
 from langchain_text_splitters import RecursiveCharacterTextSplitter
 from langgraph.graph import StateGraph,START,END
+from langchain_huggingface import HuggingFaceEmbeddings
 
 from datasets import Dataset
 from ragas import evaluate
@@ -28,22 +31,163 @@ faithfulness = Faithfulness()
 answer_relevancy = AnswerRelevancy(strictness = 1)
 context_precision = ContextPrecision()
 
-model = ChatGroq(
-    model = "openai/gpt-oss-20b",
-    temperature = 0,
-    max_tokens = 256,
+# --------------------------------------------------
+# API KEYS
+# --------------------------------------------------
+
+GROQ_API_KEY = os.getenv("GROQ_API_KEY")
+OPENROUTER_API_KEY = os.getenv("OPENROUTER_API_KEY")
+DEEPINFRA_API_KEY = os.getenv("DEEPINFRA_API_KEY")
+
+if not GROQ_API_KEY:
+    raise ValueError("GROQ_API_KEY is missing from .env")
+
+
+# --------------------------------------------------
+# MODEL CONFIGURATION
+# --------------------------------------------------
+
+model_list = [
+    # PRIMARY GENERATOR: Groq GPT-OSS 20B
+    {
+        "model_name": "generator",
+        "litellm_params": {
+            "model": "groq/openai/gpt-oss-20b",
+            "api_key": GROQ_API_KEY,
+            "temperature": 0,
+            "max_tokens": 256
+        }
+    },
+
+    # GROQ GENERATOR FALLBACK: GPT-OSS 120B
+    {
+        "model_name": "generator_groq_120b",
+        "litellm_params": {
+            "model": "groq/openai/gpt-oss-120b",
+            "api_key": GROQ_API_KEY,
+            "temperature": 0,
+            "max_tokens": 256
+        }
+    },
+
+    # PRIMARY RAGAS JUDGE: Groq GPT-OSS 20B
+    {
+        "model_name": "judge",
+        "litellm_params": {
+            "model": "groq/openai/gpt-oss-20b",
+            "api_key": GROQ_API_KEY,
+            "temperature": 0,
+            "max_tokens": 4096
+        }
+    }
+]
+
+
+# --------------------------------------------------
+# OPENROUTER QWEN JUDGE
+# --------------------------------------------------
+
+if OPENROUTER_API_KEY:
+    model_list.append({
+        "model_name": "judge_qwen",
+        "litellm_params": {
+            "model": "openrouter/baidu/ernie-5.5-flash-preview:free",
+            "api_key": OPENROUTER_API_KEY,
+            "temperature": 0,
+            "max_tokens": 4096
+        }
+    })
+
+
+# --------------------------------------------------
+# DEEPINFRA GENERATOR AND JUDGE
+# --------------------------------------------------
+
+if DEEPINFRA_API_KEY:
+
+    model_list.append({
+        "model_name": "generator_deepinfra",
+        "litellm_params": {
+            "model": "deepinfra/meta-llama/Llama-3.3-70B-Instruct-Turbo",
+            "api_key": DEEPINFRA_API_KEY,
+            "temperature": 0,
+            "max_tokens": 256
+        }
+    })
+
+    model_list.append({
+        "model_name": "judge_deepinfra",
+        "litellm_params": {
+            "model": "deepinfra/meta-llama/Llama-3.3-70B-Instruct-Turbo",
+            "api_key": DEEPINFRA_API_KEY,
+            "temperature": 0,
+            "max_tokens": 4096
+        }
+    })
+
+
+# --------------------------------------------------
+# FALLBACK CONFIGURATION
+# --------------------------------------------------
+
+fallbacks = []
+
+# Generator: Groq 20B -> Groq 120B -> DeepInfra
+generator_fallbacks = ["generator_groq_120b"]
+
+if DEEPINFRA_API_KEY:
+    generator_fallbacks.append("generator_deepinfra")
+
+fallbacks.append({
+    "generator": generator_fallbacks
+})
+
+
+# Judge: Groq -> Qwen -> DeepInfra
+judge_fallbacks = []
+
+if OPENROUTER_API_KEY:
+    judge_fallbacks.append("judge_qwen")
+
+if DEEPINFRA_API_KEY:
+    judge_fallbacks.append("judge_deepinfra")
+
+if judge_fallbacks:
+    fallbacks.append({
+        "judge": judge_fallbacks
+    })
+
+
+# --------------------------------------------------
+# LITELLM ROUTER
+# --------------------------------------------------
+
+router = Router(
+    model_list=model_list,
+    fallbacks=fallbacks,
+    num_retries=1
+)
+# Generator
+model = ChatLiteLLMRouter(
+    router=router,
+    model_name="generator",
+    temperature=0
 )
 
-llm2forRAGAS = ChatGroq(
-    model = "openai/gpt-oss-20b",
-    temperature = 0,
-    max_tokens = 4096,
+# RAGAS judge
+llm2forRAGAS = ChatLiteLLMRouter(
+    router=router,
+    model_name="judge",
+    temperature=0
 )
 
 
-embeddings = GoogleGenerativeAIEmbeddings(
-    model="gemini-embedding-001"
+embeddings = HuggingFaceEmbeddings(
+    model_name="sentence-transformers/all-MiniLM-L6-v2",
+    model_kwargs={"device": "cpu"},
+    encode_kwargs={"normalize_embeddings": True}
 )
+
 
 ragas_llm = LangchainLLMWrapper(llm2forRAGAS)
 ragas_embeddings = LangchainEmbeddingsWrapper(embeddings)
@@ -102,20 +246,48 @@ def load_documents(file_paths:List[str]) -> List:
         docs.extend(loader.load())
     return docs
 
-def build_index(file_paths:List[str],index_path:str = CONFIG["index_path"]) -> FAISS:
-    """ Load documents,chunk,embed and persist a FAISS index to disk. """
+def build_index(
+    file_paths: List[str],
+    index_path: str = CONFIG["index_path"]
+) -> FAISS:
+
     raw_docs = load_documents(file_paths)
-    
+
     splitter = RecursiveCharacterTextSplitter(
         chunk_size=CONFIG["chunk_size"],
         chunk_overlap=CONFIG["chunk_overlap"],
     )
 
     chunks = splitter.split_documents(raw_docs)
+
     if not chunks:
-        raise ValueError("No extractable text found in the uploaded file(s).")
-    vectorstore = FAISS.from_documents(chunks, embeddings)
+        raise ValueError("No extractable text found.")
+
+    BATCH_SIZE = 10
+    vectorstore = None
+
+    total_batches = (len(chunks) + BATCH_SIZE - 1) // BATCH_SIZE
+
+    print(f"Total chunks: {len(chunks)}")
+    print(f"Using local MiniLM embeddings")
+    print(f"Embedding in {total_batches} batches...")
+
+    for start in range(0, len(chunks), BATCH_SIZE):
+
+        batch = chunks[start:start + BATCH_SIZE]
+        batch_number = start // BATCH_SIZE + 1
+
+        print(f"Embedding batch {batch_number}/{total_batches}")
+
+        if vectorstore is None:
+            vectorstore = FAISS.from_documents(batch, embeddings)
+        else:
+            vectorstore.add_documents(batch)
+
     vectorstore.save_local(index_path)
+
+    print("FAISS index successfully created using MiniLM!")
+
     return vectorstore
 
 def load_index(index_path:str = CONFIG["index_path"]) -> FAISS:
@@ -152,19 +324,40 @@ def generate_node(state:RAGState) -> RAGState:
     return {**state,"answer":response.content}
 
 @track_latency("evaluate")
-def evaluate_node(state:RAGState) -> RAGState:
-    """ Score the answer with RAGAS. context_precision needs ground_truth,
-    so it's only included when we're running against the golden dataset. """
+def evaluate_node(state: RAGState) -> RAGState:
     row = {
-        "question":[state["original_query"]],
-        "answer":[state["answer"]],
-        "contexts":[state["retrieved_docs"]],
+        "question": [state["original_query"]],
+        "answer": [state["answer"]],
+        "contexts": [state["retrieved_docs"]],
     }
-    
-    ds = Dataset.from_dict(row)
-    result = evaluate(ds,metrics=[faithfulness],llm=ragas_llm,embeddings=ragas_embeddings)
-    scores = {k:round(v,3) for k, v in result.scores[0].items()}
-    return {**state,"eval_score":scores}
+
+    try:
+        ds = Dataset.from_dict(row)
+
+        result = evaluate(
+            ds,
+            metrics=[faithfulness],
+            llm=ragas_llm,
+            embeddings=ragas_embeddings,
+        )
+
+        scores = {
+            k: (
+                round(float(v), 3)
+                if v is not None and math.isfinite(float(v))
+                else None
+            )
+            for k, v in result.scores[0].items()
+        }
+
+        return {**state, "eval_score": scores}
+
+    except Exception as e:
+        print(f"[Gate evaluation warning] {e}")
+        return {
+            **state,
+            "eval_score": {"faithfulness": None},
+        }
 
 def rewrite_query_node(state:RAGState) -> RAGState:
     """ Ask the LLM to reformulate the query for better retrieval using the 
@@ -183,11 +376,26 @@ def rewrite_query_node(state:RAGState) -> RAGState:
     return {**state,"query":new_query,"retry_count":state["retry_count"] + 1}
 
 # Conditional edge logic 
-def should_retry(state:RAGState) -> str:
-    faithfulness_score = state["eval_score"].get("faithfulness",1.0)
-    is_invalid = faithfulness_score is None or (isinstance(faithfulness_score,float)and math.isnan(faithfulness_score))
-    if (is_invalid or faithfulness_score < CONFIG["eval_threshold"]) and state["retry_count"] < CONFIG["max_retries"]:
+def should_retry(state: RAGState) -> str:
+    score = state["eval_score"].get("faithfulness")
+
+    if score is None:
+        return "finalize"
+
+    try:
+        score = float(score)
+    except (TypeError, ValueError):
+        return "finalize"
+
+    if not math.isfinite(score):
+        return "finalize"
+
+    if (
+        score < CONFIG["eval_threshold"]
+        and state["retry_count"] < CONFIG["max_retries"]
+    ):
         return "retry"
+
     return "finalize"
 
 # 

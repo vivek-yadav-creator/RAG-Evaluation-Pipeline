@@ -1,96 +1,415 @@
-import time
+import json
+import math
+import argparse
+from pathlib import Path
+
 from datasets import Dataset
 from ragas import evaluate
-from ragas.metrics import Faithfulness, AnswerRelevancy, ContextPrecision
-import math
+from ragas.metrics import (
+    Faithfulness,
+    AnswerRelevancy,
+    ContextPrecision,
+)
 from ragas.run_config import RunConfig
-from backend import init_pipeline, run_query, ragas_llm, ragas_embeddings
-from golden_dataset import GOLDEN_DATASET
 
+from backend import (
+    build_index,
+    init_pipeline,
+    run_query,
+    ragas_llm,
+    ragas_embeddings,
+)
 
-# Instantiate with strictness=1 instead of importing the default instances
+# ---------------- CONFIGURATION ----------------
+
+DATASET_FILE = Path("golden_squad_100.json")
+CORPUS_FILE = Path("corpus.txt")
+INDEX_DIR = Path("faiss_index_squad")
+
+RESULTS = Path("results")
+RESULTS.mkdir(exist_ok=True)
+
+GEN_FILE = RESULTS / "generation.jsonl"
+EVAL_FILE = RESULTS / "eval.jsonl"
+
+CHUNK_SIZE = 5
+
+METRICS = [
+    "faithfulness",
+    "answer_relevancy",
+    "context_precision",
+]
+
 faithfulness = Faithfulness()
 answer_relevancy = AnswerRelevancy(strictness=1)
 context_precision = ContextPrecision()
 
-init_pipeline()
-
-# --- Step 1: run the graph for every question ---
-collected = []
-start_all = time.perf_counter()
-
-for i, item in enumerate(GOLDEN_DATASET, 1):
-    print(f"[{i}/{len(GOLDEN_DATASET)}] Running: {item['question'][:60]}...")
-    result = run_query(item["question"], ground_truth=item["ground_truth"])
-    collected.append({
-        "question": item["question"],
-        "ground_truth": item["ground_truth"],
-        "answer": result["answer"],
-        "contexts": result["retrieved_docs"],
-        "retries": result["retry_count"],
-        "latency": result["latency_log"],
-    })
-    print(f"    -> retries={result['retry_count']}, "
-          f"faithfulness(gate)={result['eval_score'].get('faithfulness')}")
-
-# --- Step 2: one batched RAGAS call for the full metric set ---
-print("\nRunning full batched evaluation (faithfulness + relevancy + precision)...")
-batch_ds = Dataset.from_dict({
-    "question": [c["question"] for c in collected],
-    "answer": [c["answer"] for c in collected],
-    "contexts": [c["contexts"] for c in collected],
-    "ground_truth": [c["ground_truth"] for c in collected],
-})
-
-
-
-full_result = evaluate(
-    batch_ds,
-    metrics=[faithfulness, answer_relevancy, context_precision],
-    llm=ragas_llm,
-    embeddings=ragas_embeddings,
-    run_config=RunConfig(
-        max_workers=2,
-        timeout=180,
-        max_retries=5,
-    ),
+RUN_CFG = RunConfig(
+    max_workers=1,
+    timeout=180,
+    max_retries=1,
 )
 
-for i, c in enumerate(collected):
-    c["full_eval_scores"] = {k: round(v, 3) for k, v in full_result.scores[i].items()}
 
-total_time = time.perf_counter() - start_all
+# ---------------- CHECKPOINT HELPERS ----------------
 
-# --- Step 3: aggregate report ---
-def safe_avg(values):
-    valid = [v for v in values if v is not None and not (isinstance(v, float) and math.isnan(v))]
-    return sum(valid) / len(valid) if valid else float("nan")
+def load_jsonl(path):
 
-avg_faithfulness = safe_avg([c["full_eval_scores"].get("faithfulness") for c in collected])
-avg_relevancy = safe_avg([c["full_eval_scores"].get("answer_relevancy") for c in collected])
-avg_precision = safe_avg([c["full_eval_scores"].get("context_precision") for c in collected])
-avg_retries = sum(c["retries"] for c in collected) / len(collected)
-total_retried_queries = sum(1 for c in collected if c["retries"] > 0)
+    rows = {}
 
-print("\n" + "=" * 50)
-print("GOLDEN DATASET EVALUATION SUMMARY")
-print("=" * 50)
-print(f"Queries evaluated:      {len(collected)}")
-print(f"Avg faithfulness:       {avg_faithfulness:.3f}")
-print(f"Avg answer relevancy:   {avg_relevancy:.3f}")
-print(f"Avg context precision:  {avg_precision:.3f}")
-print(f"Avg retries per query:  {avg_retries:.2f}")
-print(f"Queries that retried:   {total_retried_queries}/{len(collected)}")
-print(f"Total wall-clock time:  {total_time:.1f}s")
-print("=" * 50)
+    if path.exists():
 
-# --- Step 4: per-query detail table ---
-print("\nPer-query results:")
-for c in collected:
-    scores = c["full_eval_scores"]
-    print(f"- {c['question'][:55]:<57} "
-          f"faith={scores.get('faithfulness', 0):.2f} "
-          f"relev={scores.get('answer_relevancy', 0):.2f} "
-          f"prec={scores.get('context_precision', 0):.2f} "
-          f"retries={c['retries']}")
+        with path.open(encoding="utf-8") as f:
 
+            for line in f:
+
+                if not line.strip():
+                    continue
+
+                row = json.loads(line)
+                row_id = row["id"]
+
+                # Merge previous partial checkpoints
+                rows.setdefault(row_id, {}).update(row)
+
+    return rows
+
+
+def append_jsonl(path, row):
+
+    with path.open("a", encoding="utf-8") as f:
+
+        f.write(
+            json.dumps(
+                row,
+                ensure_ascii=False,
+                allow_nan=False,
+            ) + "\n"
+        )
+
+
+def clean(value):
+
+    if value is None:
+        return None
+
+    value = float(value)
+
+    if not math.isfinite(value):
+        return None
+
+    return round(value, 3)
+
+
+# ---------------- GENERATION ----------------
+
+def phase_generate(dataset, max_new):
+
+    completed = load_jsonl(GEN_FILE)
+
+    pending = [
+        q for q in dataset
+        if q["id"] not in completed
+    ]
+
+    pending = pending[:max_new]
+
+    print("\n========== GENERATION ==========")
+    print("Total dataset:", len(dataset))
+    print("Already generated:", len(completed))
+    print("Remaining questions:", len(dataset) - len(completed))
+    print("Generating this run:", len(pending))
+
+    for i, q in enumerate(pending, 1):
+
+        print(
+            f"\n[{i}/{len(pending)}] "
+            f"{q['question'][:65]}"
+        )
+
+        try:
+
+            result = run_query(
+                q["question"],
+                ground_truth=q["ground_truth"],
+            )
+
+        except Exception as e:
+
+            print("\nGeneration stopped:", e)
+            print("Completed checkpoints are safe.")
+            return
+
+        latency = sum(
+            sum(v) if isinstance(v, list) else v
+            for v in result["latency_log"].values()
+        )
+
+        row = {
+            "id": q["id"],
+            "question": q["question"],
+            "ground_truth": q["ground_truth"],
+            "answerable": q["answerable"],
+            "answer": result["answer"],
+            "contexts": result["retrieved_docs"],
+            "retries": result["retry_count"],
+            "latency_sec": round(latency, 2),
+            "gate_faithfulness": clean(
+                result["eval_score"].get("faithfulness")
+            ),
+        }
+
+        # Immediate generation checkpoint
+        append_jsonl(GEN_FILE, row)
+
+        print(
+            "Saved checkpoint | retries:",
+            result["retry_count"]
+        )
+
+    print("\nGeneration phase completed.")
+
+
+# ---------------- RAGAS SCORING ----------------
+
+def score_batch(rows, metric):
+
+    ds = Dataset.from_dict({
+        "question": [r["question"] for r in rows],
+        "answer": [r["answer"] for r in rows],
+        "contexts": [r["contexts"] for r in rows],
+        "ground_truth": [r["ground_truth"] for r in rows],
+    })
+
+    return evaluate(
+        ds,
+        metrics=[metric],
+        llm=ragas_llm,
+        embeddings=ragas_embeddings,
+        run_config=RUN_CFG,
+    )
+
+
+# ---------------- RESUMABLE EVALUATION ----------------
+
+def phase_evaluate():
+
+    generated = load_jsonl(GEN_FILE)
+    evaluated = load_jsonl(EVAL_FILE)
+
+    print("\n========== RAGAS EVALUATION ==========")
+
+    print("Generated questions:", len(generated))
+    print("Previously evaluated:", len(evaluated))
+
+    metric_objects = {
+        "faithfulness": faithfulness,
+        "answer_relevancy": answer_relevancy,
+        "context_precision": context_precision,
+    }
+
+    for metric_name, metric_object in metric_objects.items():
+
+        # Context precision is evaluated only
+        # for answerable questions.
+        eligible = [
+            row for row in generated.values()
+            if metric_name != "context_precision"
+            or row["answerable"]
+        ]
+
+        pending = [
+            row for row in eligible
+            if evaluated.get(row["id"], {}).get(metric_name) is None
+        ]
+
+        print(
+            f"\n{metric_name}: "
+            f"{len(pending)} questions remaining"
+        )
+
+        if not pending:
+            print("Already completed. Skipping.")
+            continue
+
+        for start in range(0, len(pending), CHUNK_SIZE):
+
+            chunk = pending[start:start + CHUNK_SIZE]
+
+            print(
+                f"\nScoring {metric_name}: "
+                f"{start + 1}-{start + len(chunk)} "
+                f"of {len(pending)}"
+            )
+
+            try:
+
+                result = score_batch(
+                    chunk,
+                    metric_object,
+                )
+
+                for row, scores in zip(chunk, result.scores):
+
+                    score = clean(
+                        scores.get(metric_name)
+                    )
+
+                    # Save only this metric.
+                    # Other completed metrics remain untouched.
+                    append_jsonl(EVAL_FILE, {
+                        "id": row["id"],
+                        metric_name: score,
+                    })
+
+                    # Update in-memory checkpoint
+                    evaluated.setdefault(row["id"], {})
+                    evaluated[row["id"]][metric_name] = score
+
+                    print(
+                        f"Saved {metric_name}: "
+                        f"{score} | {row['id']}"
+                    )
+
+            except Exception as e:
+
+                print(
+                    f"\n{metric_name} evaluation failed:",
+                    e
+                )
+
+                print("Checkpoint preserved.")
+                print("Run the same command again to resume.")
+
+                return
+
+    print("\nAll available evaluation metrics completed.")
+
+
+# ---------------- FINAL REPORT ----------------
+
+def report(dataset):
+
+    generated = load_jsonl(GEN_FILE)
+    evaluated = load_jsonl(EVAL_FILE)
+
+    total = len(dataset)
+
+    print("\n========== FINAL REPORT ==========")
+
+    print(f"Generated: {len(generated)}/{total}")
+
+    for metric in METRICS:
+
+        # Context precision excludes unanswerable questions.
+        eligible_ids = [
+            q["id"] for q in dataset
+            if metric != "context_precision"
+            or q["answerable"]
+        ]
+
+        values = [
+            evaluated.get(row_id, {}).get(metric)
+            for row_id in eligible_ids
+        ]
+
+        valid = [
+            v for v in values
+            if v is not None
+        ]
+
+        avg = (
+            sum(valid) / len(valid)
+            if valid else float("nan")
+        )
+
+        print(
+            f"{metric}: {avg:.3f} "
+            f"({len(valid)}/{len(eligible_ids)} valid scores)"
+        )
+
+    print("\nGeneration retries:")
+
+    retries = [
+        row["retries"]
+        for row in generated.values()
+    ]
+
+    print(
+        "Average retries:",
+        round(sum(retries) / len(retries), 2)
+        if retries else 0
+    )
+
+    print(
+        "Generated but not evaluated:",
+        sum(
+            1 for row_id in generated
+            if any(
+                evaluated.get(row_id, {}).get(m) is None
+                for m in METRICS
+                if m != "context_precision"
+                or generated[row_id]["answerable"]
+            )
+        )
+    )
+
+    print("==================================")
+
+
+# ---------------- MAIN ----------------
+
+if __name__ == "__main__":
+
+    parser = argparse.ArgumentParser()
+
+    parser.add_argument(
+        "--max-new",
+        type=int,
+        default=100,
+    )
+
+    parser.add_argument(
+        "--retry-nan",
+        action="store_true",
+    )
+
+    parser.add_argument(
+        "--generate-only",
+        action="store_true",
+    )
+
+    args = parser.parse_args()
+
+    if args.max_new < 0:
+        parser.error("--max-new cannot be negative.")
+
+    if not DATASET_FILE.exists():
+        raise FileNotFoundError(DATASET_FILE)
+
+    if not CORPUS_FILE.exists():
+        raise FileNotFoundError(CORPUS_FILE)
+
+    dataset = json.loads(
+        DATASET_FILE.read_text(encoding="utf-8")
+    )
+
+    if not INDEX_DIR.exists():
+        print("\nBuilding FAISS index automatically...")
+
+        build_index(
+            [str(CORPUS_FILE)],
+            index_path=str(INDEX_DIR),
+        )
+
+    init_pipeline(str(INDEX_DIR))
+
+    phase_generate(
+        dataset,
+        args.max_new,
+    )
+
+    if not args.generate_only:
+        phase_evaluate()
+
+    report(dataset)
