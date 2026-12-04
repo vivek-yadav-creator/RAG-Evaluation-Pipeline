@@ -5,32 +5,22 @@ from pathlib import Path
 
 from datasets import Dataset
 from ragas import evaluate
-from ragas.metrics import (
-    Faithfulness,
-    AnswerRelevancy,
-    ContextPrecision,
-)
+from ragas.metrics import (Faithfulness,AnswerRelevancy,ContextPrecision,)
 from ragas.run_config import RunConfig
 
-from backend import (
-    build_index,
-    init_pipeline,
-    run_query,
-    ragas_llm,
-    ragas_embeddings,
-)
+from backend import (build_index,init_pipeline,run_query,ragas_llm,ragas_embeddings,)
 
 # ---------------- CONFIGURATION ----------------
 
 DATASET_FILE = Path("golden_squad_100.json")
 CORPUS_FILE = Path("corpus.txt")
-INDEX_DIR = Path("faiss_index_squad")
+INDEX_DIR = Path("faiss_index_2")
 
-RESULTS = Path("results")
+RESULTS = Path("results_2")
 RESULTS.mkdir(exist_ok=True)
 
-GEN_FILE = RESULTS / "generation.jsonl"
-EVAL_FILE = RESULTS / "eval.jsonl"
+GEN_FILE = RESULTS / "generation_2.jsonl"
+EVAL_FILE = RESULTS / "eval_2.jsonl"
 
 CHUNK_SIZE = 5
 
@@ -41,7 +31,7 @@ METRICS = [
 ]
 
 faithfulness = Faithfulness()
-answer_relevancy = AnswerRelevancy(strictness=1)
+answer_relevancy = AnswerRelevancy(strictness=3)
 context_precision = ContextPrecision()
 
 RUN_CFG = RunConfig(
@@ -108,8 +98,13 @@ def phase_generate(dataset, max_new):
     completed = load_jsonl(GEN_FILE)
 
     pending = [
-        q for q in dataset
-        if q["id"] not in completed
+    q for q in dataset
+    if (
+        q["id"] not in completed
+        or not str(
+            completed[q["id"]].get("answer") or ""
+        ).strip()
+       )
     ]
 
     pending = pending[:max_new]
@@ -254,6 +249,17 @@ def phase_evaluate():
                     score = clean(
                         scores.get(metric_name)
                     )
+                    raw_score = scores.get(metric_name)
+                    score = clean(raw_score)
+
+                    if score is None:
+                        print("\nINVALID SCORE DETAILS")
+                        print("ID:", row["id"])
+                        print("Metric:", metric_name)
+                        print("Raw score:", repr(raw_score))
+                        print("Question:", row["question"])
+                        print("Answer:", row["answer"])
+                        print("Contexts:", row["contexts"])
 
                     # Save only this metric.
                     # Other completed metrics remain untouched.
@@ -302,10 +308,15 @@ def report(dataset):
     for metric in METRICS:
 
         # Context precision excludes unanswerable questions.
+        generated_ids = set(generated.keys())
+
         eligible_ids = [
             q["id"] for q in dataset
-            if metric != "context_precision"
-            or q["answerable"]
+            if q["id"] in generated_ids
+            and (
+                metric != "context_precision"
+                or q["answerable"]
+            )
         ]
 
         values = [

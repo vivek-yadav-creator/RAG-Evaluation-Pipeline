@@ -12,12 +12,11 @@ from dotenv import load_dotenv
 from litellm import Router
 from langchain_litellm import ChatLiteLLMRouter
 from langchain_huggingface import HuggingFaceEmbeddings
-from langchain_google_genai import ChatGoogleGenerativeAI
+import streamlit as st
 from langchain_community.vectorstores import FAISS
 from langchain_community.document_loaders import PyPDFLoader, TextLoader
 from langchain_text_splitters import RecursiveCharacterTextSplitter
 from langgraph.graph import StateGraph,START,END
-from langchain_huggingface import HuggingFaceEmbeddings
 
 from datasets import Dataset
 from ragas import evaluate
@@ -55,7 +54,7 @@ model_list = [
             "model": "groq/openai/gpt-oss-20b",
             "api_key": GROQ_API_KEY,
             "temperature": 0,
-            "max_tokens": 256
+            "max_tokens": 4096
         }
     },
 
@@ -66,7 +65,7 @@ model_list = [
             "model": "groq/openai/gpt-oss-120b",
             "api_key": GROQ_API_KEY,
             "temperature": 0,
-            "max_tokens": 256
+            "max_tokens": 4096
         }
     },
 
@@ -77,7 +76,7 @@ model_list = [
             "model": "groq/openai/gpt-oss-20b",
             "api_key": GROQ_API_KEY,
             "temperature": 0,
-            "max_tokens": 4096
+            "max_tokens": 8000
         }
     }
 ]
@@ -91,10 +90,10 @@ if OPENROUTER_API_KEY:
     model_list.append({
         "model_name": "judge_qwen",
         "litellm_params": {
-            "model": "openrouter/baidu/ernie-5.5-flash-preview:free",
+            "model": "openrouter/nvidia/nemotron-3-ultra-550b-a55b:free",
             "api_key": OPENROUTER_API_KEY,
             "temperature": 0,
-            "max_tokens": 4096
+            "max_tokens": 8000
         }
     })
 
@@ -111,7 +110,7 @@ if DEEPINFRA_API_KEY:
             "model": "deepinfra/meta-llama/Llama-3.3-70B-Instruct-Turbo",
             "api_key": DEEPINFRA_API_KEY,
             "temperature": 0,
-            "max_tokens": 256
+            "max_tokens": 4096
         }
     })
 
@@ -121,7 +120,7 @@ if DEEPINFRA_API_KEY:
             "model": "deepinfra/meta-llama/Llama-3.3-70B-Instruct-Turbo",
             "api_key": DEEPINFRA_API_KEY,
             "temperature": 0,
-            "max_tokens": 4096
+            "max_tokens": 8000
         }
     })
 
@@ -182,11 +181,15 @@ llm2forRAGAS = ChatLiteLLMRouter(
 )
 
 
-embeddings = HuggingFaceEmbeddings(
-    model_name="sentence-transformers/all-MiniLM-L6-v2",
-    model_kwargs={"device": "cpu"},
-    encode_kwargs={"normalize_embeddings": True}
-)
+@st.cache_resource
+def load_embeddings():
+    return HuggingFaceEmbeddings(
+        model_name="sentence-transformers/all-MiniLM-L6-v2",
+        model_kwargs={"device": "cpu"},
+        encode_kwargs={"normalize_embeddings": True}
+    )
+
+embeddings = load_embeddings()
 
 
 ragas_llm = LangchainLLMWrapper(llm2forRAGAS)
@@ -198,7 +201,7 @@ CONFIG = {
     "top_k": 3,
     "eval_threshold": 0.6,
     "max_retries": 2,
-    "index_path": "faiss_index",
+    "index_path": "faiss_index_2"
 }
 
 
@@ -306,22 +309,131 @@ def init_pipeline(index_path:str = CONFIG["index_path"]):
     _vectorstore = load_index(index_path)
 
 @track_latency("retrieve")
-def retrieve_node(state:RAGState) -> RAGState:
+def retrieve_node(state: RAGState) -> RAGState:
+
     if _vectorstore is None:
-        raise RuntimeError("call init_pipeline() before running the graph.")
-    docs = _vectorstore.similarity_search(state["query"],k=CONFIG["top_k"])
-    return {**state,"retrieved_docs": [d.page_content for d in docs]}
+        raise RuntimeError(
+            "Call init_pipeline() before running the graph."
+        )
+
+    question = state["query"]
+
+    retrieved_docs = _vectorstore.similarity_search(
+        question,
+        k=CONFIG["top_k"]
+    )
+
+    return {
+        **state,
+        "retrieved_docs": [
+            doc.page_content for doc in retrieved_docs
+        ]
+    }
+
+def extract_response_text(response):
+    content = response.content
+
+    if isinstance(content, str):
+        return content.strip()
+
+    if isinstance(content, list):
+        parts = []
+
+        for block in content:
+            if isinstance(block, str):
+                parts.append(block)
+            elif isinstance(block, dict) and block.get("text"):
+                parts.append(block["text"])
+
+        return "\n".join(parts).strip()
+
+    return ""
 
 @track_latency("generate")
-def generate_node(state:RAGState) -> RAGState:
-    context = "\n\n".join(state["retrieved_docs"])
-    prompt = (
-        "Answer the question using ONLY the context below."
-        "If the context does not contain the answer, say so explicitly.\n\n"
-        f"Context:\n{context}\n\nQuestion: {state['query']}\n\nAnswer:"
+def generate_node(state: RAGState) -> RAGState:
+
+    context = "\n\n".join(
+        f"Passage {i+1}:\n{doc}"
+        for i, doc in enumerate(state["retrieved_docs"])
     )
-    response = model.invoke(prompt)
-    return {**state,"answer":response.content}
+
+    prompt = f"""
+You are a precise and helpful question-answering assistant
+for a Retrieval-Augmented Generation (RAG) system.
+
+Your task is to answer the user's question accurately
+using the provided context.
+
+INSTRUCTIONS:
+
+1. Answer the exact question asked. Do not answer a different
+   or broader question.
+
+2. Use only information explicitly available in the context.
+   Never introduce external knowledge, assumptions, or guesses.
+
+3. Provide a complete answer containing the important details
+   needed to address the question.
+
+4. Include relevant names, dates, numbers, locations,
+   explanations, and facts when they are present in the context.
+
+5. Keep the answer focused and directly relevant.
+   Do not include unrelated information or unnecessary explanations.
+
+6. Do not simply copy large portions of the context.
+   Formulate a clear, natural answer in your own words.
+
+7. If the context contains only partial information,
+   answer the supported part without inventing missing details.
+
+8. If the answer cannot be found in the context, respond:
+   "The answer is not available in the provided context."
+
+9. Do not mention the retrieval process, passages,
+   or that you are an AI assistant.
+
+CONTEXT:
+{context}
+
+QUESTION:
+{state["original_query"]}
+
+ANSWER:
+"""
+
+    for attempt in range(3):
+
+        try:
+            response = model.invoke(prompt)
+            answer = extract_response_text(response)
+
+            if answer:
+                return {
+                    **state,
+                    "answer": answer
+                }
+
+            print(
+                f"[Generation warning] Empty response. "
+                f"Attempt {attempt + 1}/3"
+            )
+
+            print(
+                "Response metadata:",
+                getattr(response, "response_metadata", {})
+            )
+
+        except Exception as e:
+            print(
+                f"[Generation error] Attempt "
+                f"{attempt + 1}/3: {e}"
+            )
+
+    raise RuntimeError(
+        "Generator returned an empty answer after 3 attempts. "
+        "Question was not saved."
+    )
 
 @track_latency("evaluate")
 def evaluate_node(state: RAGState) -> RAGState:

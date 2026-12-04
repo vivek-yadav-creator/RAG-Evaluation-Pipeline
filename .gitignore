@@ -7,7 +7,7 @@ __pycache__/
 *.pyc
 
 # Generated data 
-faiss_index/
+faiss_index_2/
 
 # Runtime chat data (created when the Streamlit app runs)
 sessions/
